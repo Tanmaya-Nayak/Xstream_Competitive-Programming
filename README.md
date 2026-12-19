@@ -13,6 +13,7 @@
 | Metric | Value |
 |--------|-------|
 | **Handle** | [`Tr1murta9`](https://codeforces.com/profile/Tr1murta9) |
+| **Avatar** | <img src="https://userpic.codeforces.org/5490570/avatar/e094a2eef44cefa3.jpg" width="80" height="80" style="border-radius:50%; border:2px solid #1f6feb;"> |
 | **Current Rating** | ![Rating](https://img.shields.io/badge/917-newbie-gray) |
 | **Peak Rating** | ![Peak](https://img.shields.io/badge/917_peak-newbie-gray) |
 | **Contests Played** | `4` |
