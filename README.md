@@ -6,9 +6,9 @@
 
 ## 👤 Codeforces Profile
 
-![Codeforces Stats](https://cf.vercel.app/api?username=Tr1murta9&theme=dark)
-![CF Heatmap](https://cf.vercel.app/heatmap?username=Tr1murta9)
-![CF Streak](https://cf.vercel.app/streak?username=Tr1murta9)
+![Codeforces Stats](rating_chart.png)
+![CF Heatmap](heatmap.png)
+![CF Streak](https://img.shields.io/badge/Streak-Check_Profile-blue)
 
 | Metric | Value |
 |--------|-------|
