@@ -54,44 +54,43 @@ jobs:
                   key = dt.isoformat()
                   submissions_by_date[key] = submissions_by_date.get(key, 0) + 1
 
-          # Build 53 weeks x 7 days grid (like GitHub/CF)
+          # Build 53 weeks x 7 days grid (Monday=0 to Sunday=6)
           end_date = datetime.date.today()
-          # Start from Sunday 52 weeks ago
-          end_sunday = end_date - datetime.timedelta(days=end_date.weekday() + 1)
-          start_sunday = end_sunday - datetime.timedelta(weeks=52)
+          # Start from Monday 52 weeks ago
+          end_monday = end_date - datetime.timedelta(days=end_date.weekday())
+          start_monday = end_monday - datetime.timedelta(weeks=52)
 
-          # Create 53x7 grid
+          # Create 53x7 grid (Monday=0 to Sunday=6)
           weeks = 53
           days = 7
-          grid = np.zeros((days, weeks), dtype=int)
+          grid = np.zeros((7, 53), dtype=int)  # [day][week]
 
-          current = start_sunday
-          for week in range(weeks):
-              for day in range(days):
-                  current = start_sunday + datetime.timedelta(weeks=week, days=day)
+          current = start_monday
+          for week in range(53):
+              for day in range(7):  # 0=Monday, 6=Sunday
+                  current = start_monday + datetime.timedelta(weeks=week, days=day)
                   if current > datetime.date.today():
                       break
                   key = current.isoformat()
                   grid[day, week] = submissions_by_date.get(key, 0)
 
-          # Create heatmap figure - GitHub/CF style
-          fig, ax = plt.subplots(figsize=(18, 5))  # Wider and taller
+          # Create heatmap figure
+          fig, ax = plt.subplots(figsize=(18, 5))
           
           # Color map - Codeforces green theme
-          cmap = plt.cm.Greens
           max_count = max(submissions_by_date.values()) if submissions_by_date else 1
           
           # Draw rectangles for each day
           for week in range(53):
-              for day in range(7):
+              for day in range(7):  # 0=Monday, 1=Tue, ..., 6=Sun
                   count = grid[day, week]
                   if count > 0:
-                      intensity = min(count / 5, 1.0)  # Cap at 5 for color intensity
+                      intensity = min(count / 5, 1.0)
                       color = plt.cm.Greens(0.3 + 0.7 * intensity)
                   else:
                       color = '#161b22'  # GitHub dark background
                   
-                  rect = plt.Rectangle((week, 6-day), 0.9, 0.9,  # Slightly smaller rect with gap
+                  rect = plt.Rectangle((week, 6-day), 0.9, 0.9,
                                        facecolor=color, edgecolor='#2d333b', linewidth=0.5)
                   ax.add_patch(rect)
 
@@ -99,30 +98,35 @@ jobs:
           ax.set_ylim(-0.5, 7)
           ax.set_aspect('equal')
           
-          # Month labels - POSITIONED BELOW the grid, not overlapping
-          month_positions = [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52]
-          month_labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
-                          'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan']
-          
-          # Place month labels BELOW the heatmap with good spacing
-          for i, (pos, label) in enumerate(zip(month_positions, month_labels)):
-              if pos <= 52:
-                  ax.text(pos + 0.5, -1.5, label,  # Position well below grid
+          # Month labels - BELOW the grid
+          for month in range(1, 13):
+              # Find first week of each month
+              first_day = datetime.date(2025 if datetime.date.today().month >= 1 else 2024, month, 1)
+              if first_day < start_monday:
+                  first_day = datetime.date(2026, month, 1)
+              if first_day > datetime.date.today():
+                  continue
+              
+              # Find week number
+              days_diff = (first_day - start_monday).days
+              week_num = days_diff // 7
+              if 0 <= week_num < 53:
+                  ax.text(week_num + 0.5, -1.5, first_day.strftime('%b'),
                          ha='center', va='top', fontsize=12, fontweight='bold', 
                          color='#e6edf3', fontfamily='monospace')
 
-          # Day labels on LEFT side
-          day_labels = ['Mon', 'Wed', 'Fri', 'Sun']
-          day_positions = [0, 2, 4, 6]
-          for pos, label in zip(day_positions, day_labels):
-              ax.text(-1.2, 6 - pos + 0.5, label, ha='right', va='center', 
-                      fontsize=11, fontweight='bold', color='#8b949e', fontfamily='monospace')
+          # Day labels on LEFT side (Monday=0 at bottom, Sunday at top)
+          day_labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+          for day in range(7):
+              ax.text(-1.2, 6 - day + 0.5, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][day],
+                     ha='right', va='center', fontsize=11, fontweight='bold', 
+                     color='#8b949e', fontfamily='monospace')
           
           # Remove default ticks
           ax.set_xticks([])
           ax.set_yticks([])
           
-          # Add colorbar on the right
+          # Colorbar
           sm = plt.cm.ScalarMappable(cmap=plt.cm.Greens, norm=plt.Normalize(vmin=0, vmax=5))
           sm.set_array([])
           cbar = plt.colorbar(sm, ax=ax, orientation='vertical', pad=0.02, aspect=20, shrink=0.8)
@@ -131,7 +135,7 @@ jobs:
           cbar.set_ticks([0, 1, 2, 3, 4, 5])
           cbar.ax.set_yticklabels(['0', '1', '2', '3', '4', '5+'])
           
-          ax.set_xlim(-2, 54)
+          ax.set_xlim(-1.5, 53)
           ax.set_ylim(-2, 7)
           ax.set_aspect('equal')
           ax.set_facecolor('#0d1117')
@@ -151,14 +155,12 @@ jobs:
 
           fig, ax = plt.subplots(figsize=(12, 5))
           
-          # Style like Codeforces
           ax.set_facecolor('#1a1a2e')
           fig.patch.set_facecolor('#1a1a2e')
           
           ratings = [r["newRating"] for r in rating_hist]
           dates = [datetime.datetime.fromtimestamp(r["ratingUpdateTimeSeconds"]) for r in rating_hist]
           
-          # Color zones for rating bands
           rating_colors = {
               (0, 1200): '#808080',    # Gray
               (1200, 1400): '#00ff00', # Green
@@ -170,34 +172,28 @@ jobs:
               (2500, 3000): '#ff0000', # Dark red
           }
           
-          # Add rating zone backgrounds
           y_min, y_max = min(ratings) - 100, max(ratings) + 100
           for (low, high), color in rating_colors.items():
               if high > y_min and low < y_max:
                   ax.axhspan(max(low, y_min), min(high, y_max), alpha=0.1, color=color)
           
-          # Plot rating line
           ax.plot(dates, ratings, 'o-', color='#1f6feb', linewidth=2.5, markersize=8, 
                   markerfacecolor='white', markeredgecolor='#1f6feb', markeredgewidth=2,
                   zorder=10, label='Rating')
           
-          # Fill under curve
           ax.fill_between(dates, ratings, min(ratings)-50, alpha=0.15, color='#1f6feb')
           
-          # Add rating points with values
           for d, r in zip(dates, ratings):
               ax.annotate(f'{r}', (d, r), textcoords="offset points", xytext=(0, 15),
                           ha='center', fontsize=10, fontweight='bold', color='#1f6feb',
                           bbox=dict(boxstyle='round,pad=0.3', facecolor='#1a1a2e', edgecolor='#1f6feb', alpha=0.9))
 
-          # Rating zone labels on right
           for (low, high), color in rating_colors.items():
               if high > min(ratings) and low < max(ratings):
                   ax.text(1.02, (low + high) / 2 / max(ratings) if max(ratings) > 0 else 0.5, 
                          f'{low}-{high}', transform=ax.get_yaxis_transform(), 
                          fontsize=8, color=color, fontweight='bold', va='center')
 
-          # Formatting
           ax.set_xlabel('Date', fontsize=11, color='#8b949e')
           ax.set_ylabel('Rating', fontsize=11, color='#8b949e')
           ax.set_title(f'Codeforces Rating: {user.get("handle")} — Current: {user.get("rating", 0)} ({user.get("rank", "unrated").capitalize()})', 
@@ -207,13 +203,11 @@ jobs:
           ax.set_facecolor('#1a1a2e')
           fig.patch.set_facecolor('#1a1a2e')
           
-          # Format x-axis
           ax.xaxis.set_major_formatter(mdates.DateFormatter('%b %Y'))
           ax.xaxis.set_major_locator(mdates.MonthLocator(interval=1))
           plt.setp(ax.xaxis.get_majorticklabels(), rotation=45, ha='right', fontsize=9, color='#8b949e')
           plt.setp(ax.yaxis.get_majorticklabels(), fontsize=10, color='#8b949e')
           
-          # Legend
           ax.legend(loc='upper left', fontsize=10, facecolor='#161b22', edgecolor='#30363d', 
                     labelcolor='#e6edf3', framealpha=0.9)
           
@@ -237,15 +231,13 @@ jobs:
                   tag_counts[t] = tag_counts.get(t, 0) + 1
           top_tags = sorted(tag_counts.items(), key=lambda x: -x[1])[:10]
 
-          # Save data for README generation
           data = {
               "rating": user.get("rating", 0),
               "max_rating": user.get("maxRating", 0),
               "rank": user.get("rank", "unrated"),
               "avatar": user.get("avatar", ""),
               "contests": len(rating_hist),
-              "solved": len(set((s["problem"]["contestId"], s["problem"]["index"]) for s in 
-                            [s for s in requests.get("https://codeforces.com/api/user.status?handle=Tr1murta9&from=1&count=2000").json()["result"] if s.get("verdict") == "OK"])),
+              "solved": len(solved),
               "top_tags": top_tags,
               "rating_hist": rating_hist,
               "last_updated": datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
@@ -269,7 +261,6 @@ jobs:
           with open("README.md", "r") as f:
               readme = f.read()
           
-          # Update dynamic badges with local images
           new_readme = re.sub(
               r'!\[CF Heatmap\]\(.*?\)',
               '![CF Heatmap](heatmap.png)',
