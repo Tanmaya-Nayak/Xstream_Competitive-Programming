@@ -1,0 +1,196 @@
+name: Update CF Stats & Heatmap
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'  # Every 6 hours
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-cf-stats:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install requests pillow matplotlib numpy
+
+      - name: Fetch CF Data & Generate Assets
+        id: generate
+        run: |
+          python << 'PYEOF'
+          import requests, json, os, base64, datetime
+          from PIL import Image, ImageDraw, ImageFont
+          import matplotlib
+          matplotlib.use('Agg')
+          import matplotlib.pyplot as plt
+          import numpy as np
+
+          HANDLE = "Tr1murta9"
+
+          # Fetch data
+          user = requests.get(f"https://codeforces.com/api/user.info?handles={HANDLE}").json()["result"][0]
+          rating_hist = requests.get(f"https://codeforces.com/api/user.rating?handle={HANDLE}").json()["result"]
+          submissions = requests.get(f"https://codeforces.com/api/user.status?handle={HANDLE}&from=1&count=2000").json()["result"]
+
+          # --- Generate Heatmap ---
+          submissions_by_date = {}
+          for s in submissions:
+              if s.get("verdict") == "OK":
+                  dt = datetime.datetime.fromtimestamp(s["creationTimeSeconds"]).date()
+                  key = dt.isoformat()
+                  submissions_by_date[key] = submissions_by_date.get(key, 0) + 1
+
+          # Create heatmap (last 365 days)
+          end_date = datetime.date.today()
+          start_date = end_date - datetime.timedelta(days=365)
+          
+          fig, ax = plt.subplots(figsize=(16, 3))
+          dates = []
+          counts = []
+          current = start_date
+          while current <= end_date:
+              dates.append(current)
+              key = current.isoformat()
+              counts.append(submissions_by_date.get(key, 0))
+              current += datetime.timedelta(days=1)
+
+          # Create color map
+          cmap = plt.cm.Greens
+          norm = plt.Normalize(0, max(counts) if max(counts) > 0 else 1)
+          colors = [cmap(norm(c)) for c in counts]
+
+          # Plot as horizontal bars
+          for i, (d, c, color) in enumerate(zip(dates, counts, colors)):
+              if c > 0:
+                  ax.barh(0, 1, left=i, height=1, color=color, edgecolor='none', width=1)
+
+          ax.set_xlim(0, len(dates))
+          ax.set_ylim(-0.5, 0.5)
+          ax.set_yticks([])
+          ax.set_xticks([0, 90, 180, 270, 365])
+          ax.set_xticklabels([
+              (start_date).strftime('%b'),
+              (start_date + datetime.timedelta(days=90)).strftime('%b'),
+              (start_date + datetime.timedelta(days=180)).strftime('%b'),
+              (start_date + datetime.timedelta(days=270)).strftime('%b'),
+              (start_date + datetime.timedelta(days=365)).strftime('%b')
+          ])
+          ax.set_frame_on(False)
+          plt.tight_layout()
+          plt.savefig('heatmap.png', dpi=100, bbox_inches='tight', transparent=True)
+          plt.close()
+
+          # --- Generate Rating Chart ---
+          rating_hist = requests.get(f"https://codeforces.com/api/user.rating?handle={HANDLE}").json()["result"]
+          
+          fig, ax = plt.subplots(figsize=(10, 6))
+          ratings = [r["newRating"] for r in rating_hist]
+          dates = [datetime.datetime.fromtimestamp(r["ratingUpdateTimeSeconds"]) for r in rating_hist]
+          
+          ax.plot(dates, ratings, 'o-', color='#1f6feb', linewidth=2, markersize=6)
+          ax.fill_between(dates, ratings, alpha=0.2, color='#1f6feb')
+          ax.set_ylabel('Rating')
+          ax.set_title(f'Codeforces Rating: {user.get("handle")} ({user.get("rating", 0)})')
+          ax.grid(True, alpha=0.3)
+          plt.tight_layout()
+          plt.savefig('rating_chart.png', dpi=100, bbox_inches='tight', transparent=True)
+          plt.close()
+
+          # --- Generate Stats Card Data ---
+          user = requests.get(f"https://codeforces.com/api/user.info?handles={HANDLE}").json()["result"][0]
+          rating_hist = requests.get(f"https://codeforces.com/api/user.rating?handle={HANDLE}").json()["result"]
+          submissions = requests.get(f"https://codeforces.com/api/user.status?handle={HANDLE}&from=1&count=2000").json()["result"]
+
+          ok_subs = [s for s in submissions if s.get("verdict") == "OK"]
+          solved = set((s["problem"]["contestId"], s["problem"]["index"]) for s in ok_subs)
+          
+          tag_counts = {}
+          for s in ok_subs:
+              for t in s["problem"].get("tags", []):
+                  tag_counts[t] = tag_counts.get(t, 0) + 1
+          top_tags = sorted(tag_counts.items(), key=lambda x: -x[1])[:10]
+
+          # Save data for README generation
+          data = {
+              "rating": user.get("rating", 0),
+              "max_rating": user.get("maxRating", 0),
+              "rank": user.get("rank", "unrated"),
+              "avatar": user.get("avatar", ""),
+              "contests": len(rating_hist),
+              "solved": len(solved),
+              "top_tags": top_tags,
+              "rating_hist": rating_hist,
+              "last_updated": datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
+          }
+          
+          with open("cf_data.json", "w") as f:
+              json.dump(data, f)
+
+          print("Generated heatmap.png, rating_chart.png, cf_data.json")
+
+          PYEOF
+
+      - name: Update README
+        run: |
+          python << 'PYEOF'
+          import json, re, datetime
+          
+          with open("cf_data.json") as f:
+              data = json.load(f)
+          
+          # Read current README
+          with open("README.md", "r") as f:
+              readme = f.read()
+          
+          # Update dynamic badges with local images
+          new_readme = readme
+          
+          # Replace heatmap
+          new_readme = re.sub(
+              r'!\[CF Heatmap\]\(.*?\)',
+              '![CF Heatmap](heatmap.png)',
+              new_readme
+          )
+          
+          # Replace stats card
+          new_readme = re.sub(
+              r'!\[Codeforces Stats\]\(.*?\)',
+              '![Codeforces Stats](rating_chart.png)',
+              new_readme
+          )
+          
+          # Replace streak (generate text-based)
+          new_readme = re.sub(
+              r'!\[CF Streak\]\(.*?\)',
+              f'![CF Streak](https://img.shields.io/badge/Streak-Check_Profile-blue)',
+              new_readme
+          )
+          
+          with open("README.md", "w") as f:
+              f.write(new_readme)
+          
+          print("README updated with local images")
+          
+          PYEOF
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add README.md heatmap.png rating_chart.png cf_data.json 2>/dev/null || true
+          git commit -m "Auto-update CF stats & heatmap - $(date +'%Y-%m-%d %H:%M')" || echo "No changes"
+          git push
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
