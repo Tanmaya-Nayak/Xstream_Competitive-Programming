@@ -75,7 +75,7 @@ jobs:
                   grid[day, week] = submissions_by_date.get(key, 0)
 
           # Create heatmap figure - GitHub/CF style
-          fig, ax = plt.subplots(figsize=(16, 4))
+          fig, ax = plt.subplots(figsize=(18, 5))  # Wider and taller
           
           # Color map - Codeforces green theme
           cmap = plt.cm.Greens
@@ -91,32 +91,56 @@ jobs:
                   else:
                       color = '#161b22'  # GitHub dark background
                   
-                  rect = plt.Rectangle((week, 6-day), 1, 1, 
+                  rect = plt.Rectangle((week, 6-day), 0.9, 0.9,  # Slightly smaller rect with gap
                                        facecolor=color, edgecolor='#2d333b', linewidth=0.5)
                   ax.add_patch(rect)
 
-          ax.set_xlim(0, 53)
-          ax.set_ylim(0, 7)
+          ax.set_xlim(-0.5, 53)
+          ax.set_ylim(-0.5, 7)
           ax.set_aspect('equal')
-          ax.set_xticks([0, 12, 26, 39, 52])
-          ax.set_xticklabels(['Jan', 'Apr', 'Jul', 'Oct', 'Dec'], fontsize=10, color='#8b949e')
-          ax.set_yticks([0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5])
-          ax.set_yticklabels(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], fontsize=9, color='#8b949e')
           
-          # Add colorbar
+          # Month labels - POSITIONED BELOW the grid, not overlapping
+          month_positions = [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52]
+          month_labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
+                          'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan']
+          
+          # Place month labels BELOW the heatmap with good spacing
+          for i, (pos, label) in enumerate(zip(month_positions, month_labels)):
+              if pos <= 52:
+                  ax.text(pos + 0.5, -1.5, label,  # Position well below grid
+                         ha='center', va='top', fontsize=12, fontweight='bold', 
+                         color='#e6edf3', fontfamily='monospace')
+
+          # Day labels on LEFT side
+          day_labels = ['Mon', 'Wed', 'Fri', 'Sun']
+          day_positions = [0, 2, 4, 6]
+          for pos, label in zip(day_positions, day_labels):
+              ax.text(-1.2, 6 - pos + 0.5, label, ha='right', va='center', 
+                      fontsize=11, fontweight='bold', color='#8b949e', fontfamily='monospace')
+          
+          # Remove default ticks
+          ax.set_xticks([])
+          ax.set_yticks([])
+          
+          # Add colorbar on the right
           sm = plt.cm.ScalarMappable(cmap=plt.cm.Greens, norm=plt.Normalize(vmin=0, vmax=5))
           sm.set_array([])
-          cbar = plt.colorbar(sm, ax=ax, orientation='horizontal', pad=0.05, aspect=30)
-          cbar.set_label('Submissions', fontsize=9, color='#8b949e')
-          cbar.ax.tick_params(labelsize=8, colors='#8b949e')
+          cbar = plt.colorbar(sm, ax=ax, orientation='vertical', pad=0.02, aspect=20, shrink=0.8)
+          cbar.set_label('Submissions per day', fontsize=10, color='#8b949e', labelpad=10)
+          cbar.ax.tick_params(labelsize=9, colors='#8b949e')
+          cbar.set_ticks([0, 1, 2, 3, 4, 5])
+          cbar.ax.set_yticklabels(['0', '1', '2', '3', '4', '5+'])
           
+          ax.set_xlim(-2, 54)
+          ax.set_ylim(-2, 7)
+          ax.set_aspect('equal')
           ax.set_facecolor('#0d1117')
           fig.patch.set_facecolor('#0d1117')
-          ax.set_title('Contribution Heatmap (Last 52 Weeks)', fontsize=12, color='#e6edf3', pad=15)
+          ax.set_title('Contribution Heatmap (Last 52 Weeks)', fontsize=14, color='#e6edf3', pad=20, fontweight='bold')
           ax.set_xlabel('')
           ax.set_ylabel('')
           plt.tight_layout()
-          plt.savefig('heatmap.png', dpi=120, bbox_inches='tight', facecolor='#0d1117', edgecolor='none')
+          plt.savefig('heatmap.png', dpi=150, bbox_inches='tight', facecolor='#0d1117', edgecolor='none')
           plt.close()
 
           # ============================================================
@@ -135,7 +159,6 @@ jobs:
           dates = [datetime.datetime.fromtimestamp(r["ratingUpdateTimeSeconds"]) for r in rating_hist]
           
           # Color zones for rating bands
-            # Gray: 0-1199, Green: 1200-1399, Cyan: 1400-1599, Blue: 1600-1899, Purple: 1900-2099, Orange: 2100-2299, Red: 2300+
           rating_colors = {
               (0, 1200): '#808080',    # Gray
               (1200, 1400): '#00ff00', # Green
@@ -152,7 +175,7 @@ jobs:
           for (low, high), color in rating_colors.items():
               if high > y_min and low < y_max:
                   ax.axhspan(max(low, y_min), min(high, y_max), alpha=0.1, color=color)
-
+          
           # Plot rating line
           ax.plot(dates, ratings, 'o-', color='#1f6feb', linewidth=2.5, markersize=8, 
                   markerfacecolor='white', markeredgecolor='#1f6feb', markeredgewidth=2,
@@ -246,7 +269,7 @@ jobs:
           with open("README.md", "r") as f:
               readme = f.read()
           
-          # Update badges with local images
+          # Update dynamic badges with local images
           new_readme = re.sub(
               r'!\[CF Heatmap\]\(.*?\)',
               '![CF Heatmap](heatmap.png)',
