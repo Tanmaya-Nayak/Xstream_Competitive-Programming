@@ -30,11 +30,11 @@ jobs:
         id: generate
         run: |
           python << 'PYEOF'
-          import requests, json, os, base64, datetime
-          from PIL import Image, ImageDraw, ImageFont
+          import requests, json, os, datetime
           import matplotlib
           matplotlib.use('Agg')
           import matplotlib.pyplot as plt
+          import matplotlib.dates as mdates
           import numpy as np
 
           HANDLE = "Tr1murta9"
@@ -44,7 +44,9 @@ jobs:
           rating_hist = requests.get(f"https://codeforces.com/api/user.rating?handle={HANDLE}").json()["result"]
           submissions = requests.get(f"https://codeforces.com/api/user.status?handle={HANDLE}&from=1&count=2000").json()["result"]
 
-          # --- Generate Heatmap ---
+          # ============================================================
+          # 1. CODEFORCES-STYLE HEATMAP (GitHub-style contribution grid)
+          # ============================================================
           submissions_by_date = {}
           for s in submissions:
               if s.get("verdict") == "OK":
@@ -52,73 +54,162 @@ jobs:
                   key = dt.isoformat()
                   submissions_by_date[key] = submissions_by_date.get(key, 0) + 1
 
-          # Create heatmap (last 365 days)
+          # Build 53 weeks x 7 days grid (like GitHub/CF)
           end_date = datetime.date.today()
-          start_date = end_date - datetime.timedelta(days=365)
+          # Start from Sunday 52 weeks ago
+          end_sunday = end_date - datetime.timedelta(days=end_date.weekday() + 1)
+          start_sunday = end_sunday - datetime.timedelta(weeks=52)
+
+          # Create 53x7 grid
+          weeks = 53
+          days = 7
+          grid = np.zeros((days, weeks), dtype=int)
+
+          current = start_sunday
+          for week in range(weeks):
+              for day in range(days):
+                  current = start_sunday + datetime.timedelta(weeks=week, days=day)
+                  if current > datetime.date.today():
+                      break
+                  key = current.isoformat()
+                  grid[day, week] = submissions_by_date.get(key, 0)
+
+          # Create heatmap figure - GitHub/CF style
+          fig, ax = plt.subplots(figsize=(16, 4))
           
-          fig, ax = plt.subplots(figsize=(16, 3))
-          dates = []
-          counts = []
-          current = start_date
-          while current <= end_date:
-              dates.append(current)
-              key = current.isoformat()
-              counts.append(submissions_by_date.get(key, 0))
-              current += datetime.timedelta(days=1)
-
-          # Create color map
+          # Color map - Codeforces green theme
           cmap = plt.cm.Greens
-          norm = plt.Normalize(0, max(counts) if max(counts) > 0 else 1)
-          colors = [cmap(norm(c)) for c in counts]
+          max_count = max(submissions_by_date.values()) if submissions_by_date else 1
+          
+          # Draw rectangles for each day
+          for week in range(53):
+              for day in range(7):
+                  count = grid[day, week]
+                  if count > 0:
+                      intensity = min(count / 5, 1.0)  # Cap at 5 for color intensity
+                      color = plt.cm.Greens(0.3 + 0.7 * intensity)
+                  else:
+                      color = '#161b22'  # GitHub dark background
+                  
+                  rect = plt.Rectangle((week, 6-day), 1, 1, 
+                                       facecolor=color, edgecolor='#2d333b', linewidth=0.5)
+                  ax.add_patch(rect)
 
-          # Plot as horizontal bars - fix: width is 2nd positional arg, don't pass as kwarg
-          for i, (d, c, color) in enumerate(zip(dates, counts, colors)):
-              if c > 0:
-                  ax.barh(0, 1, left=i, height=1, color=color, edgecolor='none')
-
-          ax.set_xlim(0, len(dates))
-          ax.set_ylim(-0.5, 0.5)
-          ax.set_yticks([])
-          ax.set_xticks([0, 90, 180, 270, 365])
-          ax.set_xticklabels([
-              (start_date).strftime('%b'),
-              (start_date + datetime.timedelta(days=90)).strftime('%b'),
-              (start_date + datetime.timedelta(days=180)).strftime('%b'),
-              (start_date + datetime.timedelta(days=270)).strftime('%b'),
-              (start_date + datetime.timedelta(days=365)).strftime('%b')
-          ])
-          ax.set_frame_on(False)
+          ax.set_xlim(0, 53)
+          ax.set_ylim(0, 7)
+          ax.set_aspect('equal')
+          ax.set_xticks([0, 12, 26, 39, 52])
+          ax.set_xticklabels(['Jan', 'Apr', 'Jul', 'Oct', 'Dec'], fontsize=10, color='#8b949e')
+          ax.set_yticks([0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5])
+          ax.set_yticklabels(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], fontsize=9, color='#8b949e')
+          
+          # Add colorbar
+          sm = plt.cm.ScalarMappable(cmap=plt.cm.Greens, norm=plt.Normalize(vmin=0, vmax=5))
+          sm.set_array([])
+          cbar = plt.colorbar(sm, ax=ax, orientation='horizontal', pad=0.05, aspect=30)
+          cbar.set_label('Submissions', fontsize=9, color='#8b949e')
+          cbar.ax.tick_params(labelsize=8, colors='#8b949e')
+          
+          ax.set_facecolor('#0d1117')
+          fig.patch.set_facecolor('#0d1117')
+          ax.set_title('Contribution Heatmap (Last 52 Weeks)', fontsize=12, color='#e6edf3', pad=15)
+          ax.set_xlabel('')
+          ax.set_ylabel('')
           plt.tight_layout()
-          plt.savefig('heatmap.png', dpi=100, bbox_inches='tight', transparent=True)
+          plt.savefig('heatmap.png', dpi=120, bbox_inches='tight', facecolor='#0d1117', edgecolor='none')
           plt.close()
 
-          # --- Generate Rating Chart ---
-          user = requests.get(f"https://codeforces.com/api/user.info?handles={HANDLE}").json()["result"][0]
-          rating_hist = requests.get(f"https://codeforces.com/api/user.rating?handle={HANDLE}").json()["result"]
+          # ============================================================
+          # 2. CODEFORCES-STYLE RATING CHART
+          # ============================================================
+          user = requests.get(f"https://codeforces.com/api/user.info?handles=Tr1murta9").json()["result"][0]
+          rating_hist = requests.get("https://codeforces.com/api/user.rating?handle=Tr1murta9").json()["result"]
+
+          fig, ax = plt.subplots(figsize=(12, 5))
           
-          fig, ax = plt.subplots(figsize=(10, 6))
+          # Style like Codeforces
+          ax.set_facecolor('#1a1a2e')
+          fig.patch.set_facecolor('#1a1a2e')
+          
           ratings = [r["newRating"] for r in rating_hist]
           dates = [datetime.datetime.fromtimestamp(r["ratingUpdateTimeSeconds"]) for r in rating_hist]
           
-          ax.plot(dates, ratings, 'o-', color='#1f6feb', linewidth=2, markersize=6)
-          ax.fill_between(dates, ratings, alpha=0.2, color='#1f6feb')
-          ax.set_ylabel('Rating')
-          ax.set_title(f'Codeforces Rating: {user.get("handle")} ({user.get("rating", 0)})')
-          ax.grid(True, alpha=0.3)
+          # Color zones for rating bands
+            # Gray: 0-1199, Green: 1200-1399, Cyan: 1400-1599, Blue: 1600-1899, Purple: 1900-2099, Orange: 2100-2299, Red: 2300+
+          rating_colors = {
+              (0, 1200): '#808080',    # Gray
+              (1200, 1400): '#00ff00', # Green
+              (1400, 1600): '#00ffff', # Cyan
+              (1600, 1900): '#0000ff', # Blue
+              (1900, 2100): '#aa00ff', # Purple
+              (2100, 2300): '#ff8000', # Orange
+              (2300, 2500): '#ff0000', # Red
+              (2500, 3000): '#ff0000', # Dark red
+          }
+          
+          # Add rating zone backgrounds
+          y_min, y_max = min(ratings) - 100, max(ratings) + 100
+          for (low, high), color in rating_colors.items():
+              if high > y_min and low < y_max:
+                  ax.axhspan(max(low, y_min), min(high, y_max), alpha=0.1, color=color)
+
+          # Plot rating line
+          ax.plot(dates, ratings, 'o-', color='#1f6feb', linewidth=2.5, markersize=8, 
+                  markerfacecolor='white', markeredgecolor='#1f6feb', markeredgewidth=2,
+                  zorder=10, label='Rating')
+          
+          # Fill under curve
+          ax.fill_between(dates, ratings, min(ratings)-50, alpha=0.15, color='#1f6feb')
+          
+          # Add rating points with values
+          for d, r in zip(dates, ratings):
+              ax.annotate(f'{r}', (d, r), textcoords="offset points", xytext=(0, 15),
+                          ha='center', fontsize=10, fontweight='bold', color='#1f6feb',
+                          bbox=dict(boxstyle='round,pad=0.3', facecolor='#1a1a2e', edgecolor='#1f6feb', alpha=0.9))
+
+          # Rating zone labels on right
+          for (low, high), color in rating_colors.items():
+              if high > min(ratings) and low < max(ratings):
+                  ax.text(1.02, (low + high) / 2 / max(ratings) if max(ratings) > 0 else 0.5, 
+                         f'{low}-{high}', transform=ax.get_yaxis_transform(), 
+                         fontsize=8, color=color, fontweight='bold', va='center')
+
+          # Formatting
+          ax.set_xlabel('Date', fontsize=11, color='#8b949e')
+          ax.set_ylabel('Rating', fontsize=11, color='#8b949e')
+          ax.set_title(f'Codeforces Rating: {user.get("handle")} — Current: {user.get("rating", 0)} ({user.get("rank", "unrated").capitalize()})', 
+                       fontsize=14, color='#e6edf3', fontweight='bold', pad=20)
+          
+          ax.grid(True, alpha=0.2, color='#30363d', linestyle='-', linewidth=0.5)
+          ax.set_facecolor('#1a1a2e')
+          fig.patch.set_facecolor('#1a1a2e')
+          
+          # Format x-axis
+          ax.xaxis.set_major_formatter(mdates.DateFormatter('%b %Y'))
+          ax.xaxis.set_major_locator(mdates.MonthLocator(interval=1))
+          plt.setp(ax.xaxis.get_majorticklabels(), rotation=45, ha='right', fontsize=9, color='#8b949e')
+          plt.setp(ax.yaxis.get_majorticklabels(), fontsize=10, color='#8b949e')
+          
+          # Legend
+          ax.legend(loc='upper left', fontsize=10, facecolor='#161b22', edgecolor='#30363d', 
+                    labelcolor='#e6edf3', framealpha=0.9)
+          
           plt.tight_layout()
-          plt.savefig('rating_chart.png', dpi=100, bbox_inches='tight', transparent=True)
+          plt.savefig('rating_chart.png', dpi=150, bbox_inches='tight', facecolor='#1a1a2e', edgecolor='none')
           plt.close()
 
-          # --- Generate Stats Card Data ---
-          user = requests.get(f"https://codeforces.com/api/user.info?handles={HANDLE}").json()["result"][0]
-          rating_hist = requests.get(f"https://codeforces.com/api/user.rating?handle={HANDLE}").json()["result"]
-          submissions = requests.get(f"https://codeforces.com/api/user.status?handle={HANDLE}&from=1&count=2000").json()["result"]
+          # ============================================================
+          # 3. DATA FOR README
+          # ============================================================
+          user = requests.get("https://codeforces.com/api/user.info?handles=Tr1murta9").json()["result"][0]
+          rating_hist = requests.get("https://codeforces.com/api/user.rating?handle=Tr1murta9").json()["result"]
+          submissions = requests.get("https://codeforces.com/api/user.status?handle=Tr1murta9&from=1&count=2000").json()["result"]
 
           ok_subs = [s for s in submissions if s.get("verdict") == "OK"]
           solved = set((s["problem"]["contestId"], s["problem"]["index"]) for s in ok_subs)
           
           tag_counts = {}
-          for s in ok_subs:
+          for s in [s for s in submissions if s.get("verdict") == "OK"]:
               for t in s["problem"].get("tags", []):
                   tag_counts[t] = tag_counts.get(t, 0) + 1
           top_tags = sorted(tag_counts.items(), key=lambda x: -x[1])[:10]
@@ -130,7 +221,8 @@ jobs:
               "rank": user.get("rank", "unrated"),
               "avatar": user.get("avatar", ""),
               "contests": len(rating_hist),
-              "solved": len(solved),
+              "solved": len(set((s["problem"]["contestId"], s["problem"]["index"]) for s in 
+                            [s for s in requests.get("https://codeforces.com/api/user.status?handle=Tr1murta9&from=1&count=2000").json()["result"] if s.get("verdict") == "OK"])),
               "top_tags": top_tags,
               "rating_hist": rating_hist,
               "last_updated": datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
@@ -151,28 +243,20 @@ jobs:
           with open("cf_data.json") as f:
               data = json.load(f)
           
-          # Read current README
           with open("README.md", "r") as f:
               readme = f.read()
           
-          # Update dynamic badges with local images
-          new_readme = readme
-          
-          # Replace heatmap
+          # Update badges with local images
           new_readme = re.sub(
               r'!\[CF Heatmap\]\(.*?\)',
               '![CF Heatmap](heatmap.png)',
-              new_readme
+              readme
           )
-          
-          # Replace stats card
           new_readme = re.sub(
               r'!\[Codeforces Stats\]\(.*?\)',
               '![Codeforces Stats](rating_chart.png)',
               new_readme
           )
-          
-          # Replace streak (generate text-based)
           new_readme = re.sub(
               r'!\[CF Streak\]\(.*?\)',
               f'![CF Streak](https://img.shields.io/badge/Streak-Check_Profile-blue)',
