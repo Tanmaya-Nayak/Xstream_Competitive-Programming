@@ -6,6 +6,10 @@
 
 ## 👤 Codeforces Profile
 
+![Codeforces Stats](https://codeforces-readme-stats.vercel.app/api?username=Tr1murta9&theme=dark&show_icons=true&hide_border=true)
+![CF Heatmap](https://codeforces-heatmap.vercel.app/Tr1murta9)
+![CF Streak](https://codeforces-readme-stats.vercel.app/api/streak?username=Tr1murta9&theme=dark&hide_border=true)
+
 | Metric | Value |
 |--------|-------|
 | **Handle** | [`Tr1murta9`](https://codeforces.com/profile/Tr1murta9) |
