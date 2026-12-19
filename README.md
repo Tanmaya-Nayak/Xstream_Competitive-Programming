@@ -4,9 +4,64 @@
 
 ---
 
-## 🎯 Why This Repo?
+## 👤 Codeforces Profile
 
-Quant interviews test **algorithmic thinking under time pressure** — exactly what Codeforces trains. This repo structures practice around **quant-relevant topics** (binary search, sliding window, monotonic stack, segment tree, DP, graphs) organized by contest type and rating.
+| Metric | Value |
+|--------|-------|
+| **Handle** | [`Tr1murta9`](https://codeforces.com/profile/Tr1murta9) |
+| **Current Rating** | ![Rating](https://img.shields.io/badge/917-newbie-gray) |
+| **Peak Rating** | ![Peak](https://img.shields.io/badge/917_peak-newbie-gray) |
+| **Contests Played** | `4` |
+| **Problems Solved** | `~120+` (unique OK submissions) |
+| **Language** | `C++17 (GCC 7-32)` |
+| **Since** | Dec 2025 |
+
+### 📈 Rating History
+
+```text
+Rating
+1000 ┤                                    ╭─ 917
+ 900 ┤                              ╭─────╯
+ 800 ┤                        ╭─────╯
+ 700 ┤                  ╭─────╯
+ 600 ┤            ╭─────╯
+ 500 ┤      ╭─────╯
+ 400 ┤╭─────╯
+ 300 ┤
+     └────┬────┬────┬────┬────┬────
+        #2234 #2233 #2236 #2241
+         Div2  Edu  Div3  Div3
+```
+
+| Contest | Name | Date | Rank | ΔRating | New Rating |
+|---------|------|------|------|---------|------------|
+| [2234](https://codeforces.com/contest/2234) | Codeforces Round 1102 (Div. 2) | 2025-10-06 | 16119 | +366 | 366 |
+| [2233](https://codeforces.com/contest/2233) | Educational Round 191 (Div. 2) | 2025-10-08 | 14112 | +244 | 610 |
+| [2236](https://codeforces.com/contest/2236) | Codeforces Round 1103 (Div. 3) | 2025-10-11 | 17170 | +160 | 770 |
+| [2241](https://codeforces.com/contest/2241) | Codeforces Round 1107 (Div. 3) | 2025-10-19 | 9693 | +147 | **917** |
+
+---
+
+## 🧠 Problems Solved by Tag
+
+| Tag | Count | Quant Relevance |
+|-----|-------|-----------------|
+| `greedy` | ~45 | High — optimization, market making |
+| `math` | ~35 | High — pricing, risk models |
+| `implementation` | ~30 | High — systems, orderbook logic |
+| `constructive algorithms` | ~20 | Medium — strategy design |
+| `greedy` + `math` | ~15 | High — alpha signals |
+| `brute force` | ~15 | Low — baseline |
+| `dp` | ~10 | Medium — portfolio optimization |
+| `greedy` + `sortings` | ~10 | Medium — signal ranking |
+| `strings` | ~8 | Low — parsing, tick data |
+| `number theory` | ~7 | Low — crypto, hashing |
+| `constructive algorithms` + `greedy` | ~6 | Medium |
+| `greedy` + `math` + `number theory` | ~5 | Medium |
+| `bitmasks` | ~1 | Low |
+| `dfs and similar` | ~1 | Low |
+
+**Total unique problems solved: ~120+** (only OK verdicts counted once per problem)
 
 ---
 
@@ -14,10 +69,10 @@ Quant interviews test **algorithmic thinking under time pressure** — exactly w
 
 ```
 codeforces/
-├── div2/           # Division 2 contests (A–C priority)
-├── div3/           # Division 3 contests (A–E)
-├── educational/    # Educational rounds (standard algorithms)
-├── practice/       # Practice problems by rating (800–3500)
+├── div2/           # Div 2 contests (A–C focus)
+├── div3/           # Div 3 contests (A–E)
+├── educational/    # Educational rounds
+├── practice/       # Practice by rating (800–3500)
 └── virtual/        # Virtual contest attempts
 ```
 
@@ -27,9 +82,9 @@ codeforces/
 
 | Priority | Focus | Target | Quant Relevance |
 |----------|-------|--------|-----------------|
-| **High** | Div 2 A–C, Div 3 A–E | Solve in 15–20 min | Speed, implementation accuracy |
-| **Medium** | Educational rounds | Standard algorithms | Standard library mastery |
-| **Low** | Div 2 D+ | Advanced techniques | Advanced data structures |
+| **High** | Div 2 A–C, Div 3 A–E | 15–20 min | Speed, accuracy |
+| **Medium** | Educational rounds | Standard algos | Standard lib mastery |
+| **Low** | Div 2 D+ | Advanced | Advanced DS |
 
 ---
 
@@ -37,26 +92,26 @@ codeforces/
 
 | Rule | Reason |
 |------|--------|
-| **Timebox:** 45 min max/problem | Builds interview speed |
-| **No editorial first:** Struggle 20 min | Builds problem-solving muscle |
-| **Rewrite next day:** From memory | Reinforces patterns |
-| **Log in `tracking.md`:** Rating, time, topic, mistakes | Tracks progress, identifies gaps |
+| **Timebox:** 45 min max/problem | Interview speed |
+| **No editorial first:** Struggle 20 min | Problem-solving muscle |
+| **Rewrite next day:** From memory | Pattern reinforcement |
+| **Log in `tracking.md`:** Rating, time, topic, mistakes | Gap analysis |
 
 ---
 
-## 🧠 Topics Mastered (Quant Interview Mapping)
+## 🧠 Topic → Quant Mapping
 
 | CF Topic | Quant Interview Relevance |
 |----------|---------------------------|
 | **Binary Search / Two Pointers** | Search, optimization, calibration |
-| **Sliding Window / Two Pointers** | Streaming analytics, time series windows |
+| **Sliding Window / Two Pointers** | Streaming analytics, time series |
 | **Prefix Sum / Difference Array** | Cumulative P&L, rolling metrics |
-| **Monotonic Stack/Queue** | Next greater element, max sliding window, orderbook depth |
-| **Binary Search on Answer** | Capacity planning, risk limits, optimization |
-| **Graph (BFS/DFS, Dijkstra)** | Dependency resolution, smart order routing |
-| **DP (Knapsack, LIS, Grid)** | Portfolio optimization, strategy backtesting |
-| **Segment Tree / BIT / Fenwick** | Range queries, orderbook snapshots, risk aggregation |
-| **Heap / Priority Queue** | Top-k signals, order matching, scheduling |
+| **Monotonic Stack/Queue** | Next greater, max window, orderbook |
+| **Binary Search on Answer** | Capacity planning, risk limits |
+| **Graph (BFS/DFS, Dijkstra)** | Smart order routing, dependencies |
+| **DP (Knapsack, LIS, Grid)** | Portfolio optimization, backtesting |
+| **Segment Tree / BIT** | Range queries, orderbook, risk |
+| **Heap / Priority Queue** | Top-k signals, order matching |
 
 ---
 
@@ -65,8 +120,8 @@ codeforces/
 ```markdown
 | Date | Contest/Problem | Rating | Topic | Time | Status | Notes |
 |------|-----------------|--------|-------|------|--------|-------|
-| 2024-01-15 | 1800C | 1800 | Binary Search on Answer | 25m | ✅ | Missed edge case |
-| 2024-01-16 | 1900B | 1900 | Segment Tree | 35m | ❌ | TLE → optimize build |
+| 2024-01-15 | 1800C | 1800 | Binary Search | 25m | ✅ | Missed edge case |
+| 2024-01-16 | 1900B | 1900 | Segment Tree | 35m | ❌ | TLE → optimize |
 ```
 
 ---
@@ -74,10 +129,9 @@ codeforces/
 ## 🛠️ Git Workflow
 
 ```bash
-# After solving:
 cd ~/Learn_Coding/Xstream_CF
 git add .
-git commit -m "CF: 1800C - Binary Search on Answer - <topic>"
+git commit -m "CF: 1800C - Binary Search on Answer - div2"
 git push
 ```
 
@@ -85,22 +139,28 @@ git push
 
 ---
 
-## 🔗 Remote
+## 🔗 Links
 
-**Repository:** `git@github.com:Tanmaya-Nayak/Xstream_Competitive-Programming.git`
-
-**URL:** https://github.com/Tanmaya-Nayak/Xstream_Competitive-Programming
+| Link | Description |
+|------|-------------|
+| [Codeforces Profile](https://codeforces.com/profile/Tr1murta9) | Official profile |
+| [Codeforces API](https://codeforces.com/api/help) | API docs |
+| [GitHub Repo](https://github.com/Tanmaya-Nayak/Xstream_Competitive-Programming) | This repo |
 
 ---
 
-## 🎯 Target Rating Progression
+## 🎯 Target Progression
 
-| Phase | Target | Focus |
-|-------|--------|-------|
+| Phase | Target Rating | Focus |
+|-------|---------------|-------|
 | **Month 1** | 1400–1600 | Div 2 A–B, Div 3 A–D, Educational |
-| **Month 2** | 1700–1900 | Div 2 A–C, Educational, 1600–1800 practice |
+| **Month 2** | 1700–1900 | Div 2 A–C, 1600–1800 practice |
 | **Month 3** | 2000+ | Div 2 A–C consistent, 1900+ practice |
 
 ---
 
 **Consistency > Intensity.** 1 problem daily > 10 problems weekly.
+
+---
+
+**Repository:** `Xstream_Competitive-Programming` | **Handle:** `Tr1murta9` | **Language:** `C++17`
