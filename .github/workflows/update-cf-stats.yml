@@ -71,10 +71,10 @@ jobs:
           norm = plt.Normalize(0, max(counts) if max(counts) > 0 else 1)
           colors = [cmap(norm(c)) for c in counts]
 
-          # Plot as horizontal bars
+          # Plot as horizontal bars - fix: width is 2nd positional arg, don't pass as kwarg
           for i, (d, c, color) in enumerate(zip(dates, counts, colors)):
               if c > 0:
-                  ax.barh(0, 1, left=i, height=1, color=color, edgecolor='none', width=1)
+                  ax.barh(0, 1, left=i, height=1, color=color, edgecolor='none')
 
           ax.set_xlim(0, len(dates))
           ax.set_ylim(-0.5, 0.5)
@@ -93,6 +93,7 @@ jobs:
           plt.close()
 
           # --- Generate Rating Chart ---
+          user = requests.get(f"https://codeforces.com/api/user.info?handles={HANDLE}").json()["result"][0]
           rating_hist = requests.get(f"https://codeforces.com/api/user.rating?handle={HANDLE}").json()["result"]
           
           fig, ax = plt.subplots(figsize=(10, 6))
