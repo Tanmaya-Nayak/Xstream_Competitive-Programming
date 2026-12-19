@@ -56,39 +56,34 @@ jobs:
 
           # Build 53 weeks x 7 days grid (Monday=0 to Sunday=6)
           end_date = datetime.date.today()
-          # Start from Monday 52 weeks ago
           end_monday = end_date - datetime.timedelta(days=end_date.weekday())
           start_monday = end_monday - datetime.timedelta(weeks=52)
 
-          # Create 53x7 grid (Monday=0 to Sunday=6)
           weeks = 53
           days = 7
-          grid = np.zeros((7, 53), dtype=int)  # [day][week]
+          grid = np.zeros((7, 53), dtype=int)
 
           current = start_monday
           for week in range(53):
-              for day in range(7):  # 0=Monday, 6=Sunday
+              for day in range(7):
                   current = start_monday + datetime.timedelta(weeks=week, days=day)
                   if current > datetime.date.today():
                       break
                   key = current.isoformat()
                   grid[day, week] = submissions_by_date.get(key, 0)
 
-          # Create heatmap figure
           fig, ax = plt.subplots(figsize=(18, 5))
           
-          # Color map - Codeforces green theme
           max_count = max(submissions_by_date.values()) if submissions_by_date else 1
           
-          # Draw rectangles for each day
           for week in range(53):
-              for day in range(7):  # 0=Monday, 1=Tue, ..., 6=Sun
+              for day in range(7):
                   count = grid[day, week]
                   if count > 0:
                       intensity = min(count / 5, 1.0)
                       color = plt.cm.Greens(0.3 + 0.7 * intensity)
                   else:
-                      color = '#161b22'  # GitHub dark background
+                      color = '#161b22'
                   
                   rect = plt.Rectangle((week, 6-day), 0.9, 0.9,
                                        facecolor=color, edgecolor='#2d333b', linewidth=0.5)
@@ -98,31 +93,27 @@ jobs:
           ax.set_ylim(-0.5, 7)
           ax.set_aspect('equal')
           
-          # Month labels - BELOW the grid
+          # Month labels
+          start_monday = datetime.date.today() - datetime.timedelta(days=datetime.date.today().weekday()) - datetime.timedelta(weeks=52)
           for month in range(1, 13):
-              # Find first week of each month
               first_day = datetime.date(2025 if datetime.date.today().month >= 1 else 2024, month, 1)
-              if first_day < start_monday:
+              if first_day < datetime.date.today() - datetime.timedelta(weeks=52):
                   first_day = datetime.date(2026, month, 1)
               if first_day > datetime.date.today():
                   continue
-              
-              # Find week number
-              days_diff = (first_day - start_monday).days
+              days_diff = (first_day - datetime.date.today() + datetime.timedelta(days=datetime.date.today().weekday()) + datetime.timedelta(weeks=52)).days
               week_num = days_diff // 7
               if 0 <= week_num < 53:
                   ax.text(week_num + 0.5, -1.5, first_day.strftime('%b'),
                          ha='center', va='top', fontsize=12, fontweight='bold', 
                          color='#e6edf3', fontfamily='monospace')
 
-          # Day labels on LEFT side (Monday=0 at bottom, Sunday at top)
-          day_labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+          # Day labels on LEFT
           for day in range(7):
               ax.text(-1.2, 6 - day + 0.5, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][day],
                      ha='right', va='center', fontsize=11, fontweight='bold', 
                      color='#8b949e', fontfamily='monospace')
           
-          # Remove default ticks
           ax.set_xticks([])
           ax.set_yticks([])
           
@@ -141,8 +132,6 @@ jobs:
           ax.set_facecolor('#0d1117')
           fig.patch.set_facecolor('#0d1117')
           ax.set_title('Contribution Heatmap (Last 52 Weeks)', fontsize=14, color='#e6edf3', pad=20, fontweight='bold')
-          ax.set_xlabel('')
-          ax.set_ylabel('')
           plt.tight_layout()
           plt.savefig('heatmap.png', dpi=150, bbox_inches='tight', facecolor='#0d1117', edgecolor='none')
           plt.close()
@@ -169,7 +158,7 @@ jobs:
               (1900, 2100): '#aa00ff', # Purple
               (2100, 2300): '#ff8000', # Orange
               (2300, 2500): '#ff0000', # Red
-              (2500, 3000): '#ff0000', # Dark red
+              (2500, 3000): '#ff0000',
           }
           
           y_min, y_max = min(ratings) - 100, max(ratings) + 100
@@ -269,7 +258,7 @@ jobs:
           new_readme = re.sub(
               r'!\[Codeforces Stats\]\(.*?\)',
               '![Codeforces Stats](rating_chart.png)',
-              new_readme
+              readme
           )
           new_readme = re.sub(
               r'!\[CF Streak\]\(.*?\)',
@@ -284,11 +273,11 @@ jobs:
           
           PYEOF
 
-      - name: Commit and push
+      - name: Commit and push (force add ignored files)
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add README.md heatmap.png rating_chart.png cf_data.json 2>/dev/null || true
+          git add -f README.md heatmap.png rating_chart.png cf_data.json 2>/dev/null || true
           git commit -m "Auto-update CF stats & heatmap - $(date +'%Y-%m-%d %H:%M')" || echo "No changes"
           git push
         env:
